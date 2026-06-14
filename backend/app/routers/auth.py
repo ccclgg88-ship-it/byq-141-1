@@ -4,7 +4,7 @@ from datetime import timedelta
 from app.database import get_db
 from app.schemas import UserCreate, UserResponse, UserLogin, Token
 from app.models import User
-from app.security import verify_password, get_password_hash, create_access_token
+from app.security import verify_password, get_password_hash, create_access_token, get_current_user
 from app.config import settings
 
 router = APIRouter(prefix="/auth", tags=["认证"])
@@ -58,3 +58,8 @@ def login(user_login: UserLogin, db: Session = Depends(get_db)):
         expires_delta=access_token_expires
     )
     return {"access_token": access_token, "token_type": "bearer"}
+
+
+@router.get("/me", response_model=UserResponse)
+def get_me(current_user: User = Depends(get_current_user)):
+    return current_user

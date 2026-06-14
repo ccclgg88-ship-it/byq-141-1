@@ -103,7 +103,7 @@
             type="textarea"
             :rows="2"
             placeholder="输入您的指令，主人..."
-            :disabled="!canSend || currentConversation.is_archived"
+            :disabled="!currentConversation || currentConversation.is_archived || sending"
             @keydown.enter.ctrl="sendMessage"
           />
           <div class="input-actions">
@@ -111,7 +111,7 @@
             <el-button
               type="primary"
               :loading="sending"
-              :disabled="!canSend || currentConversation.is_archived"
+              :disabled="!canSend || !currentConversation || currentConversation.is_archived"
               @click="sendMessage"
             >
               发送
@@ -275,12 +275,20 @@ async function createConversation() {
     const response = await api.post('/conversations', { title: newConvTitle.value.trim() })
     showCreateDialog.value = false
     newConvTitle.value = ''
+    await nextTick()
+    const newConv = response.data
     await loadConversations()
-    selectConversation(response.data)
+    const matched = conversations.value.find(c => c.id === newConv.id) || newConv
+    await selectConversation(matched)
     ElMessage.success('会话创建成功')
   } catch (e) {
+    console.error('创建会话失败', e)
+    showCreateDialog.value = false
+    newConvTitle.value = ''
     if (e?.response?.data?.detail) {
       ElMessage.error(e.response.data.detail)
+    } else {
+      ElMessage.error('创建会话失败')
     }
   }
 }

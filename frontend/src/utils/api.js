@@ -1,6 +1,25 @@
 import axios from 'axios'
-import { useAuthStore } from '@/stores/auth'
 import { ElMessage } from 'element-plus'
+
+const TOKEN_KEY = 'token'
+const ADMIN_TOKEN_KEY = 'adminToken'
+
+function getToken() {
+  return localStorage.getItem(TOKEN_KEY) || ''
+}
+
+function getAdminToken() {
+  return localStorage.getItem(ADMIN_TOKEN_KEY) || ''
+}
+
+function clearAuth() {
+  localStorage.removeItem(TOKEN_KEY)
+  localStorage.removeItem('user')
+}
+
+function clearAdminAuth() {
+  localStorage.removeItem(ADMIN_TOKEN_KEY)
+}
 
 const api = axios.create({
   baseURL: '/api',
@@ -9,9 +28,9 @@ const api = axios.create({
 
 api.interceptors.request.use(
   (config) => {
-    const authStore = useAuthStore()
-    if (authStore.token) {
-      config.headers.Authorization = `Bearer ${authStore.token}`
+    const token = getToken()
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`
     }
     return config
   },
@@ -24,8 +43,7 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      const authStore = useAuthStore()
-      authStore.logout()
+      clearAuth()
       if (!window.location.pathname.startsWith('/login') && !window.location.pathname.startsWith('/admin')) {
         window.location.href = '/login'
       }
@@ -37,16 +55,16 @@ api.interceptors.response.use(
   }
 )
 
-export const adminApi = axios.create({
+const adminApi = axios.create({
   baseURL: '/api',
   timeout: 30000
 })
 
 adminApi.interceptors.request.use(
   (config) => {
-    const authStore = useAuthStore()
-    if (authStore.adminToken) {
-      config.headers.Authorization = `Bearer ${authStore.adminToken}`
+    const token = getAdminToken()
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`
     }
     return config
   },
@@ -59,8 +77,7 @@ adminApi.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      const authStore = useAuthStore()
-      authStore.adminLogout()
+      clearAdminAuth()
       window.location.href = '/admin/login'
     }
     if (error.response?.data?.detail) {
@@ -70,4 +87,5 @@ adminApi.interceptors.response.use(
   }
 )
 
+export { api, adminApi, getToken, getAdminToken, clearAuth, clearAdminAuth }
 export default api
